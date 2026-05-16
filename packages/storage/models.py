@@ -149,3 +149,41 @@ class OperationLog(Base):
     result: Mapped[str] = mapped_column(String(64))
     detail: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class TrendingItem(Base):
+    __tablename__ = "trending_items"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    platform_code: Mapped[str] = mapped_column(String(32), index=True)
+    external_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    title: Mapped[str] = mapped_column(Text)
+    url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    snippet: Mapped[str | None] = mapped_column(Text, nullable=True)
+    raw_data: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    mode: Mapped[str] = mapped_column(String(16), default="global")
+    keyword: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    ai_category: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
+    ai_score: Mapped[float | None] = mapped_column(nullable=True)
+    ai_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    topic_id: Mapped[int | None] = mapped_column(ForeignKey("topics.id"), nullable=True)
+    collected_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class TrendingCategory(Base):
+    __tablename__ = "trending_categories"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(32), unique=True)
+    keywords: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
+    is_active: Mapped[bool] = mapped_column(default=True)
+    auto_create_topic: Mapped[bool] = mapped_column(default=False)
+    top_n: Mapped[int] = mapped_column(Integer, default=3)
+    score_threshold: Mapped[float] = mapped_column(default=80.0)
+
+
+class TrendingKeyword(Base):
+    __tablename__ = "trending_keywords"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    keyword: Mapped[str] = mapped_column(String(128), unique=True)
+    is_active: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
