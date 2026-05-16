@@ -93,6 +93,18 @@ DEFAULT_CATEGORIES = [
 | is_active | BOOL NOT NULL DEFAULT true | 是否启用 |
 | created_at | DATETIME NOT NULL | 创建时间 |
 
+默认关键词种子数据：
+
+```python
+DEFAULT_KEYWORDS = [
+    "AI",
+    "自媒体",
+    "短视频",
+    "ChatGPT",
+    "穿搭",
+]
+```
+
 ## 3. 采集与处理流程
 
 ### 3.1 Worker 定时任务
