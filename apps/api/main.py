@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from apps.api.routes import content, creators, health, metrics, operations, publishing, topics
+from apps.api.routes import content, creators, health, metrics, operations, publishing, topics, trending
 
 
 def create_app() -> FastAPI:
@@ -26,6 +26,7 @@ def create_app() -> FastAPI:
     app.include_router(publishing.router, prefix="/api/publish-tasks", tags=["publishing"])
     app.include_router(metrics.router, prefix="/api/metrics", tags=["metrics"])
     app.include_router(creators.router, prefix="/api/creators", tags=["creators"])
+    app.include_router(trending.router, prefix="/api/trending", tags=["trending"])
     app.include_router(operations.router, prefix="/api", tags=["operations"])
     return app
 
