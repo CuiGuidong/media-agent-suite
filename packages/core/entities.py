@@ -260,3 +260,71 @@ class CreatorPostRead(BaseModel):
     published_at: datetime | None = None
     metrics: dict[str, Any] | None = None
     raw_payload: dict[str, Any] | None = None
+
+
+class TrendingMode(StrEnum):
+    GLOBAL = "global"
+    KEYWORD = "keyword"
+
+
+class TrendingItemRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    platform_code: str
+    external_id: str | None = None
+    title: str
+    url: str | None = None
+    snippet: str | None = None
+    mode: TrendingMode = TrendingMode.GLOBAL
+    keyword: str | None = None
+    ai_category: str | None = None
+    ai_score: float | None = None
+    ai_summary: str | None = None
+    topic_id: int | None = None
+    collected_at: datetime
+    created_at: datetime
+
+
+class TrendingItemList(BaseModel):
+    items: list[TrendingItemRead]
+    total: int
+    page: int
+    size: int
+
+
+class TrendingCategoryRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    keywords: list[str] = Field(default_factory=list)
+    is_active: bool
+    auto_create_topic: bool
+    top_n: int
+    score_threshold: float
+
+    @field_validator("keywords", mode="before")
+    @classmethod
+    def empty_list_for_null_json(cls, value: Any) -> Any:
+        return [] if value is None else value
+
+
+class TrendingCategoryUpdate(BaseModel):
+    is_active: bool | None = None
+    auto_create_topic: bool | None = None
+    top_n: int | None = None
+    score_threshold: float | None = None
+
+
+class TrendingKeywordRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    keyword: str
+    is_active: bool
+    created_at: datetime
+
+
+class TrendingKeywordCreate(BaseModel):
+    keyword: str = Field(min_length=1, max_length=128)
