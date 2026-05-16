@@ -1,0 +1,67 @@
+project:
+  name: media-agent-suite
+  role: self_media_business_system
+  is_browser_automation_project: false
+
+external_dependencies:
+  browser_bridge:
+    role: external_browser_infrastructure
+    local_path: /home/cuiguidong/.openclaw/workspace/projects/browser-bridge-project
+    repo_url: https://github.com/CuiGuidong/browser-bridge
+    access_rule: "Only call through packages/integrations/browser_bridge"
+
+forbidden:
+  - "Do not directly operate browsers in this project"
+  - "Do not write site DOM selectors in this project"
+  - "Do not copy browser-bridge source code into this project"
+  - "Do not replace MySQL with SQLite or PostgreSQL"
+  - "Do not introduce new major frameworks without explicit approval"
+  - "Do not expose browser-bridge internals to dashboard"
+  - "Do not store platform passwords"
+  - "Do not auto-click final publish by default"
+  - "Do not overwrite metric snapshots"
+
+tech_stack:
+  backend:
+    language: Python
+    version: ">=3.11"
+    framework: FastAPI
+    orm: SQLAlchemy 2.x
+    migration: Alembic
+    settings: Pydantic Settings
+  database:
+    type: MySQL
+    version: "8.x"
+    charset: utf8mb4
+  worker:
+    phase_1: APScheduler
+    future_optional: Celery + Redis
+  frontend:
+    framework: React
+    build_tool: Vite
+    language: TypeScript
+    styling: Tailwind CSS
+    component_style: shadcn/ui
+    charts: Recharts
+  ai:
+    default: OpenAI-compatible
+    optional:
+      - Dify
+      - LM Studio
+      - local models
+
+required_layers:
+  - apps/api
+  - apps/worker
+  - apps/dashboard
+  - packages/core
+  - packages/storage
+  - packages/agents
+  - packages/integrations/browser_bridge
+
+quality_gates:
+  - "python -m compileall apps packages tests"
+  - "pytest -q when tests exist"
+  - "No direct browser automation imports"
+  - "No SQLite default database"
+  - "BrowserBridgeClient is the only bridge access layer"

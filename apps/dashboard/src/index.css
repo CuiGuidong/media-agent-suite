@@ -1,0 +1,45 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  font-family: "Aptos", "Avenir Next", "Helvetica Neue", ui-sans-serif, sans-serif;
+  color: #171412;
+  background: #f4f1eb;
+}
+
+body {
+  margin: 0;
+}
+
+.panel {
+  @apply border border-stone-300/80 bg-[#fffdf8] shadow-[0_1px_0_rgba(23,20,18,0.08)];
+}
+
+.badge {
+  @apply inline-flex items-center border border-stone-300 bg-white px-2 py-1 text-[11px] font-semibold uppercase tracking-normal text-stone-700;
+}
+
+.metric-number {
+  font-family: "Iowan Old Style", "Georgia", serif;
+}
+
+.input {
+  @apply h-10 w-full border border-stone-300 bg-white px-3 text-sm outline-none transition focus:border-stone-900;
+}
+
+.textarea {
+  @apply w-full resize-y border border-stone-300 bg-white px-3 py-2 text-sm outline-none transition focus:border-stone-900;
+}
+
+.control-button {
+  @apply inline-flex h-10 items-center justify-center gap-2 border border-stone-900 px-3 text-sm font-semibold transition hover:bg-[#b83b2f] hover:text-white disabled:cursor-not-allowed disabled:border-stone-300 disabled:text-stone-400;
+}
+
+.icon-button {
+  @apply inline-flex h-9 w-9 items-center justify-center border border-stone-300 bg-white transition hover:border-stone-900 hover:bg-stone-950 hover:text-white;
+}
+
+.row-card {
+  @apply flex min-h-14 items-center justify-between gap-3 border border-stone-200 bg-white px-3 py-2 text-sm transition hover:border-stone-900;
+}

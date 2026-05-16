@@ -1,0 +1,2 @@
+class AgentNotImplementedError(NotImplementedError):
+    pass
