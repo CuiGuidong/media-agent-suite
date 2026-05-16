@@ -1,4 +1,4 @@
-import { BarChart3, FileText, Gauge, Lightbulb, Radar, Send } from "lucide-react";
+import { BarChart3, FileText, Gauge, Lightbulb, Radar, Send, TrendingUp } from "lucide-react";
 import type { ReactNode } from "react";
 
 const navItems = [
@@ -8,6 +8,7 @@ const navItems = [
   { id: "publishing", label: "发布队列", icon: Send },
   { id: "metrics", label: "数据复盘", icon: BarChart3 },
   { id: "creators", label: "对标博主", icon: Radar },
+  { id: "trending", label: "热点发现", icon: TrendingUp },
 ] as const;
 
 export type WorkspaceView = (typeof navItems)[number]["id"];

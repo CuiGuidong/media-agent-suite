@@ -219,6 +219,7 @@ export function Workspace({ view }: { view: OperationalView }) {
     publishing: ["发布队列", "创建发布准备任务，最终发布动作仍由人工确认。"],
     metrics: ["数据复盘", "按作品追加指标快照，观察内容表现变化。"],
     creators: ["对标博主", "维护竞品账号，拉取主页与近期作品信号。"],
+    trending: ["热点发现", "全网热点采集与关键词监控。"],
   }[view] ?? ["工作台", "完整运营闭环"];
 
   return (
