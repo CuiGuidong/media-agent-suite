@@ -165,3 +165,84 @@ export const createCreator = (payload: { platform_code: string; nickname: string
   request<CreatorWatch>("/api/creators", { method: "POST", body: JSON.stringify(payload) });
 export const collectCreator = (id: number) => request<CreatorPost[]>(`/api/creators/${id}/collect`, { method: "POST" });
 export const listCreatorPosts = (id: number) => request<CreatorPost[]>(`/api/creators/${id}/posts`);
+
+export type TrendingItem = {
+  id: number;
+  platform_code: string;
+  external_id?: string | null;
+  title: string;
+  url?: string | null;
+  snippet?: string | null;
+  mode: string;
+  keyword?: string | null;
+  ai_category?: string | null;
+  ai_score?: number | null;
+  ai_summary?: string | null;
+  topic_id?: number | null;
+  collected_at: string;
+  created_at: string;
+};
+
+export type TrendingItemList = {
+  items: TrendingItem[];
+  total: number;
+  page: number;
+  size: number;
+};
+
+export type TrendingCategory = {
+  id: number;
+  name: string;
+  keywords: string[];
+  is_active: boolean;
+  auto_create_topic: boolean;
+  top_n: number;
+  score_threshold: number;
+};
+
+export type TrendingKeyword = {
+  id: number;
+  keyword: string;
+  is_active: boolean;
+  created_at: string;
+};
+
+export type TrendingStatus = {
+  last_collected_at?: string | null;
+};
+
+export const listTrending = (params?: {
+  mode?: string;
+  category?: string;
+  platform?: string;
+  page?: number;
+  size?: number;
+  sort?: string;
+  order?: string;
+}) => {
+  const query = new URLSearchParams();
+  if (params?.mode) query.set("mode", params.mode);
+  if (params?.category) query.set("category", params.category);
+  if (params?.platform) query.set("platform", params.platform);
+  if (params?.page) query.set("page", String(params.page));
+  if (params?.size) query.set("size", String(params.size));
+  if (params?.sort) query.set("sort", params.sort);
+  if (params?.order) query.set("order", params.order);
+  const qs = query.toString();
+  return request<TrendingItemList>(`/api/trending${qs ? `?${qs}` : ""}`);
+};
+
+export const getTrendingItem = (id: number) => request<TrendingItem>(`/api/trending/${id}`);
+export const convertTrendingToTopic = (id: number) => request<Topic>(`/api/trending/${id}/to-topic`, { method: "POST" });
+export const triggerTrendingCollect = () => request<{ ok: boolean; collected: number }>("/api/trending/collect", { method: "POST" });
+export const getTrendingStatus = () => request<TrendingStatus>("/api/trending/status");
+
+export const listTrendingCategories = () => request<TrendingCategory[]>("/api/trending/categories");
+export const updateTrendingCategory = (id: number, payload: { is_active?: boolean; auto_create_topic?: boolean; top_n?: number; score_threshold?: number }) =>
+  request<TrendingCategory>(`/api/trending/categories/${id}`, { method: "PUT", body: JSON.stringify(payload) });
+
+export const listTrendingKeywords = () => request<TrendingKeyword[]>("/api/trending/keywords");
+export const createTrendingKeyword = (keyword: string) =>
+  request<TrendingKeyword>("/api/trending/keywords", { method: "POST", body: JSON.stringify({ keyword }) });
+export const deleteTrendingKeyword = (id: number) =>
+  request<{ ok: boolean }>(`/api/trending/keywords/${id}`, { method: "DELETE" });
