@@ -258,3 +258,160 @@ class CreatorRepository:
             .order_by(models.CreatorPost.id.desc())
         )
         return self.session.scalars(stmt).all()
+
+
+class TrendingRepository:
+    def __init__(self, session: Session) -> None:
+        self.session = session
+
+    def upsert_item(self, data: dict) -> models.TrendingItem:
+        """Insert or skip if (platform_code, external_id) already exists."""
+        existing = None
+        if data.get("external_id"):
+            stmt = select(models.TrendingItem).where(
+                models.TrendingItem.platform_code == data["platform_code"],
+                models.TrendingItem.external_id == data["external_id"],
+            )
+            existing = self.session.scalars(stmt).first()
+        if existing:
+            return existing
+        item = models.TrendingItem(**data)
+        self.session.add(item)
+        self.session.flush()
+        self.session.refresh(item)
+        return item
+
+    def list_items(
+        self,
+        *,
+        mode: str | None = None,
+        category: str | None = None,
+        platform: str | None = None,
+        page: int = 1,
+        size: int = 20,
+        sort: str = "collected_at",
+        order: str = "desc",
+    ) -> tuple[Sequence[models.TrendingItem], int]:
+        from sqlalchemy import func
+
+        stmt = select(models.TrendingItem)
+        if mode:
+            stmt = stmt.where(models.TrendingItem.mode == mode)
+        if category:
+            stmt = stmt.where(models.TrendingItem.ai_category == category)
+        if platform:
+            stmt = stmt.where(models.TrendingItem.platform_code == platform)
+
+        count_stmt = select(func.count()).select_from(stmt.subquery())
+        total = self.session.scalar(count_stmt)
+
+        sort_col = getattr(models.TrendingItem, sort, models.TrendingItem.collected_at)
+        if order == "asc":
+            stmt = stmt.order_by(sort_col.asc())
+        else:
+            stmt = stmt.order_by(sort_col.desc())
+        stmt = stmt.offset((page - 1) * size).limit(size)
+        items = self.session.scalars(stmt).all()
+        return items, total or 0
+
+    def get_item(self, item_id: int) -> models.TrendingItem | None:
+        return self.session.get(models.TrendingItem, item_id)
+
+    def update_item_ai(
+        self, item_id: int, category: str, score: float, summary: str
+    ) -> models.TrendingItem | None:
+        item = self.session.get(models.TrendingItem, item_id)
+        if item is None:
+            return None
+        item.ai_category = category
+        item.ai_score = score
+        item.ai_summary = summary
+        self.session.flush()
+        self.session.refresh(item)
+        return item
+
+    def link_topic(self, item_id: int, topic_id: int) -> models.TrendingItem | None:
+        item = self.session.get(models.TrendingItem, item_id)
+        if item is None:
+            return None
+        item.topic_id = topic_id
+        self.session.flush()
+        self.session.refresh(item)
+        return item
+
+    def list_categories(self) -> Sequence[models.TrendingCategory]:
+        stmt = select(models.TrendingCategory).order_by(models.TrendingCategory.id)
+        return self.session.scalars(stmt).all()
+
+    def get_category(self, category_id: int) -> models.TrendingCategory | None:
+        return self.session.get(models.TrendingCategory, category_id)
+
+    def update_category(
+        self, cat: models.TrendingCategory, data: dict
+    ) -> models.TrendingCategory:
+        for key, value in data.items():
+            setattr(cat, key, value)
+        self.session.flush()
+        self.session.refresh(cat)
+        return cat
+
+    def seed_categories(self, defaults: list[dict]) -> None:
+        existing = self.session.scalars(select(models.TrendingCategory)).first()
+        if existing:
+            return
+        for cat in defaults:
+            self.session.add(models.TrendingCategory(**cat))
+        self.session.flush()
+
+    def list_active_keywords(self) -> Sequence[models.TrendingKeyword]:
+        stmt = select(models.TrendingKeyword).where(
+            models.TrendingKeyword.is_active == True
+        )
+        return self.session.scalars(stmt).all()
+
+    def list_keywords(self) -> Sequence[models.TrendingKeyword]:
+        stmt = select(models.TrendingKeyword).order_by(models.TrendingKeyword.id)
+        return self.session.scalars(stmt).all()
+
+    def create_keyword(self, keyword: str) -> models.TrendingKeyword:
+        kw = models.TrendingKeyword(keyword=keyword)
+        self.session.add(kw)
+        self.session.flush()
+        self.session.refresh(kw)
+        return kw
+
+    def delete_keyword(self, keyword_id: int) -> bool:
+        kw = self.session.get(models.TrendingKeyword, keyword_id)
+        if kw is None:
+            return False
+        self.session.delete(kw)
+        self.session.flush()
+        return True
+
+    def seed_keywords(self, defaults: list[str]) -> None:
+        existing = self.session.scalars(select(models.TrendingKeyword)).first()
+        if existing:
+            return
+        for kw in defaults:
+            self.session.add(models.TrendingKeyword(keyword=kw))
+        self.session.flush()
+
+    def get_latest_collected_at(self):
+        from datetime import datetime
+        from sqlalchemy import func
+
+        return self.session.scalar(
+            select(func.max(models.TrendingItem.collected_at))
+        )
+
+    def cleanup_old_items(self, days: int = 7) -> int:
+        from datetime import datetime, timedelta
+        from sqlalchemy import delete
+
+        cutoff = datetime.utcnow() - timedelta(days=days)
+        stmt = delete(models.TrendingItem).where(
+            models.TrendingItem.created_at < cutoff
+        )
+        result = self.session.execute(stmt)
+        self.session.flush()
+        return result.rowcount
