@@ -33,6 +33,8 @@ class Settings(BaseSettings):
     scheduler_enabled: bool = True
     metrics_collection_interval_minutes: int = 30
     creator_watch_interval_minutes: int = 120
+    trending_collection_interval_minutes: int = 150  # 2.5 hours average
+    trending_cleanup_days: int = 7
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
