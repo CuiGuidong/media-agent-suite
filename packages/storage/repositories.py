@@ -365,7 +365,7 @@ class TrendingRepository:
 
     def list_active_keywords(self) -> Sequence[models.TrendingKeyword]:
         stmt = select(models.TrendingKeyword).where(
-            models.TrendingKeyword.is_active == True
+            models.TrendingKeyword.is_active
         )
         return self.session.scalars(stmt).all()
 
@@ -397,7 +397,6 @@ class TrendingRepository:
         self.session.flush()
 
     def get_latest_collected_at(self):
-        from datetime import datetime
         from sqlalchemy import func
 
         return self.session.scalar(
