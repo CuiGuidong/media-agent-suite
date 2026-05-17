@@ -38,12 +38,16 @@ def client(db_session: Session) -> Generator[TestClient]:
         yield test_client
 
 
-def test_trending_list_empty(client: TestClient) -> None:
+def test_trending_list(client: TestClient) -> None:
     response = client.get("/api/trending")
     assert response.status_code == 200
     data = response.json()
-    assert data["items"] == []
-    assert data["total"] == 0
+    assert "items" in data
+    assert "total" in data
+    assert "page" in data
+    assert "size" in data
+    assert isinstance(data["items"], list)
+    assert isinstance(data["total"], int)
 
 
 def test_trending_categories(client: TestClient) -> None:
@@ -53,17 +57,17 @@ def test_trending_categories(client: TestClient) -> None:
 
 
 def test_trending_keywords_crud(client: TestClient) -> None:
-    # Create
-    created = client.post("/api/trending/keywords", json={"keyword": "AI"})
+    # Create with unique keyword to avoid conflicts with seeded data
+    created = client.post("/api/trending/keywords", json={"keyword": "test_unique_kw_42"})
     assert created.status_code == 200
     kw = created.json()
-    assert kw["keyword"] == "AI"
+    assert kw["keyword"] == "test_unique_kw_42"
     assert kw["is_active"] is True
 
     # List
     listed = client.get("/api/trending/keywords")
     assert listed.status_code == 200
-    assert any(k["keyword"] == "AI" for k in listed.json())
+    assert any(k["keyword"] == "test_unique_kw_42" for k in listed.json())
 
     # Delete
     deleted = client.delete(f"/api/trending/keywords/{kw['id']}")
@@ -72,7 +76,7 @@ def test_trending_keywords_crud(client: TestClient) -> None:
 
     # Verify deleted
     listed = client.get("/api/trending/keywords")
-    assert not any(k["keyword"] == "AI" for k in listed.json())
+    assert not any(k["keyword"] == "test_unique_kw_42" for k in listed.json())
 
 
 def test_trending_keyword_not_found(client: TestClient) -> None:

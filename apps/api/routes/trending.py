@@ -1,3 +1,4 @@
+import logging
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -16,6 +17,7 @@ from packages.core.entities import (
 from packages.core.trending.service import TrendingService
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 DbSession = Annotated[Session, Depends(get_db_session)]
 
 
@@ -93,7 +95,12 @@ async def collection_status(session: DbSession) -> dict:
 @router.post("/collect")
 async def trigger_collect(session: DbSession) -> dict:
     service = _get_service(session)
-    count = await service.collect_all()
+    try:
+        count = await service.collect_all()
+    except Exception as exc:
+        logger.exception("Trending collection failed")
+        session.rollback()
+        raise HTTPException(status_code=500, detail=f"Collection failed: {exc}") from exc
     return {"ok": True, "collected": count}
 
 

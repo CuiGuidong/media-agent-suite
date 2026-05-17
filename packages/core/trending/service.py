@@ -65,6 +65,7 @@ class TrendingService:
     def ensure_seeds(self) -> None:
         self.repo.seed_categories(DEFAULT_CATEGORIES)
         self.repo.seed_keywords(DEFAULT_KEYWORDS)
+        self.session.commit()
 
     def list_items(
         self,
@@ -150,8 +151,10 @@ class TrendingService:
                 items = await self._fetch_platform(platform, config)
                 count = self._store_items(items, platform, mode="global")
                 total_collected += count
+                self.session.commit()
                 logger.info("Collected %d items from %s", count, platform)
             except Exception:
+                self.session.rollback()
                 logger.exception("Failed to collect from %s", platform)
             await asyncio.sleep(random.uniform(3, 8))
 
@@ -163,20 +166,35 @@ class TrendingService:
                     items = await self._search_keyword(platform, kw.keyword)
                     count = self._store_items(items, platform, mode="keyword", keyword=kw.keyword)
                     total_collected += count
+                    self.session.commit()
                 except Exception:
+                    self.session.rollback()
                     logger.exception("Failed to search '%s' on %s", kw.keyword, platform)
                 await asyncio.sleep(random.uniform(3, 8))
 
         # AI processing
-        await self._process_unclassified()
+        try:
+            await self._process_unclassified()
+            self.session.commit()
+        except Exception:
+            self.session.rollback()
+            logger.exception("AI processing failed")
 
         # Auto-create topics
-        self._auto_create_topics()
+        try:
+            self._auto_create_topics()
+            self.session.commit()
+        except Exception:
+            self.session.rollback()
+            logger.exception("Auto-create topics failed")
 
         # Cleanup old items
-        self.repo.cleanup_old_items(days=7)
-
-        self.session.commit()
+        try:
+            self.repo.cleanup_old_items(days=7)
+            self.session.commit()
+        except Exception:
+            self.session.rollback()
+            logger.exception("Cleanup failed")
         return total_collected
 
     async def _fetch_platform(self, platform: str, config: dict) -> list[dict]:
@@ -193,18 +211,51 @@ class TrendingService:
         return self._extract_items(result)
 
     def _extract_items(self, result: dict) -> list[dict]:
-        items = result.get("items", [])
+        # Browser-bridge response: {"ok":true, "data":{"content":{"items":[...]}}}
+        data = result.get("data", result)
+        if not isinstance(data, dict):
+            return []
+
+        # Try multiple locations for the items list
+        items = data.get("items", [])
+        if not isinstance(items, list) or not items:
+            content = data.get("content", {})
+            if isinstance(content, dict):
+                items = content.get("items", [])
         if not isinstance(items, list):
             return []
+
         normalized = []
         for item in items:
             if not isinstance(item, dict):
                 continue
+            title = (
+                item.get("title")
+                or item.get("keyword")
+                or item.get("topic")
+                or item.get("text")
+                or item.get("name")
+                or ""
+            )
+            if not title:
+                continue
             normalized.append({
-                "title": item.get("title") or item.get("text") or item.get("name") or "",
+                "title": title,
                 "url": item.get("url") or item.get("link") or "",
-                "snippet": item.get("snippet") or item.get("description") or item.get("text") or "",
-                "external_id": item.get("id") or item.get("postId") or item.get("noteId") or None,
+                "snippet": (
+                    item.get("snippet")
+                    or item.get("description")
+                    or item.get("text")
+                    or item.get("label")
+                    or ""
+                ),
+                "external_id": (
+                    item.get("id")
+                    or item.get("postId")
+                    or item.get("noteId")
+                    or item.get("rank")
+                    or None
+                ),
                 "raw_data": item,
             })
         return normalized
@@ -245,9 +296,9 @@ class TrendingService:
         if not items:
             return
 
-        # Process in batches of 10
-        for i in range(0, len(items), 10):
-            batch = items[i : i + 10]
+        # Process in batches of 5
+        for i in range(0, len(items), 5):
+            batch = items[i : i + 5]
             item_dicts = [{"title": it.title, "snippet": it.snippet or ""} for it in batch]
             results = await classify_and_score(
                 item_dicts, self.llm_base_url, self.llm_api_key, self.llm_model,
@@ -259,6 +310,7 @@ class TrendingService:
                     score=float(result.get("score", 0)),
                     summary=result.get("summary", ""),
                 )
+            self.session.commit()
 
     def _auto_create_topics(self) -> None:
         """Auto-create topics for high-score items in configured categories."""
