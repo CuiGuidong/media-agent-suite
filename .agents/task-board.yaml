@@ -25,17 +25,6 @@ tasks:
       - POST /api/ai/copywriting/rewrite-for-platform rewrites for target platform
       - Agent class uses OpenAI-compatible endpoint
 
-  - id: T015
-    title: AI data review analysis
-    status: pending
-    priority: medium
-    files:
-      - packages/agents/
-      - apps/api/routes/ai.py
-    acceptance:
-      - POST /api/ai/review/post-performance analyzes post metrics
-      - Returns actionable insights based on time-series snapshots
-
   - id: T016
     title: Frontend topics pool page
     status: pending
@@ -178,3 +167,14 @@ completed:
       - apps/dashboard/src/pages/CreatorsDashboard.tsx
       - apps/dashboard/src/components/creators/
     spec: .agents/specs/2026-05-21-creator-benchmarking-dashboard.md
+
+  - id: T015
+    title: AI data review analysis
+    completed_in: batch-5
+    files:
+      - packages/agents/review_agent.py
+      - packages/core/reviews/service.py
+      - apps/api/routes/ai.py
+      - tests/test_review_api.py
+    spec: .agents/specs/2026-05-22-ai-data-review.md
+    plan: .agents/plans/2026-05-22-ai-data-review.md

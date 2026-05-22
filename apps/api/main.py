@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from apps.api.config import get_settings
-from apps.api.routes import content, creators, health, metrics, operations, publishing, topics, trending
+from apps.api.routes import ai, content, creators, health, metrics, operations, publishing, topics, trending
 from packages.integrations.browser_bridge.client import BrowserBridgeClient
 
 
@@ -45,6 +45,7 @@ def create_app() -> FastAPI:
     app.include_router(creators.router, prefix="/api/creators", tags=["creators"])
     app.include_router(trending.router, prefix="/api/trending", tags=["trending"])
     app.include_router(operations.router, prefix="/api", tags=["operations"])
+    app.include_router(ai.router, prefix="/api", tags=["ai"])
     return app
 
 

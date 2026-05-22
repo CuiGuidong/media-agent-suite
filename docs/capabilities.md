@@ -44,6 +44,10 @@
 
 全网热点采集（7 平台热榜 + 关键词搜索）、AI 分类评分（OpenAI-compatible LLM）、自动创建选题（基于分类配置和分数阈值）、分类管理和关键词管理。采集间隔：150 分钟。
 
+### AI 数据复盘
+
+`POST /api/ai/review/post-performance` — 基于指标时间序列为单个已发布作品提供 AI 趋势分析和运营建议。输入 `published_post_id`，输出趋势判断（rising/declining/stable）、异常点识别和运营建议。结果不持久化，快照不足时返回 `insufficient_data`。`ReviewAgent` 封装 LLM 调用，`ReviewService` 负责业务编排。
+
 ### Dashboard
 
 | 视图 | 状态 | 说明 |
@@ -63,9 +67,8 @@
 - `POST /api/ai/topics/generate` — AI 选题生成
 - `POST /api/ai/copywriting/generate` — AI 文案生成
 - `POST /api/ai/copywriting/rewrite-for-platform` — 平台改写
-- `POST /api/ai/review/post-performance` — 数据复盘分析
 
-API 路由已预留，Agent 类仅有骨架（`packages/agents/` 中为 `AgentNotImplementedError`）。
+API 路由已预留，Agent 类仅有骨架（`packages/agents/` 中为 `AgentNotImplementedError`）。`ReviewAgent` 已实现，可作为后续 Agent class 的参考模式。
 
 ### 前端子视图
 
