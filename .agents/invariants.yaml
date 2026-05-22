@@ -6,7 +6,7 @@ project:
 external_dependencies:
   browser_bridge:
     role: external_browser_infrastructure
-    local_path: /home/cuiguidong/.openclaw/workspace/projects/browser-bridge-project
+    local_path: /home/cuiguidong/workspace/personal/projects/Python/browser-bridge-project
     repo_url: https://github.com/CuiGuidong/browser-bridge
     access_rule: "Only call through packages/integrations/browser_bridge"
 
@@ -14,6 +14,7 @@ forbidden:
   - "Do not directly operate browsers in this project"
   - "Do not write site DOM selectors in this project"
   - "Do not copy browser-bridge source code into this project"
+  - "Do not bypass browser-bridge to call any third-party platform API (including public APIs, CDN, GraphQL)"
   - "Do not replace MySQL with SQLite or PostgreSQL"
   - "Do not introduce new major frameworks without explicit approval"
   - "Do not expose browser-bridge internals to dashboard"
@@ -58,6 +59,12 @@ required_layers:
   - packages/storage
   - packages/agents
   - packages/integrations/browser_bridge
+
+database_discipline:
+  - "Project is in active development: tables can be dropped and rebuilt freely, no backwards compatibility needed"
+  - "When using ALTER TABLE ADD COLUMN, always use AFTER clause to place fields in logical order, never blindly append to end"
+  - "Prefer rebuilding migration over complex ALTER chains when table structure changes significantly"
+  - "Alembic migrations are disposable during development — stamp head after manual rebuilds"
 
 quality_gates:
   - "python -m compileall apps packages tests"

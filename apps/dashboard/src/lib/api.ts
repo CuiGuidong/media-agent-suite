@@ -1,12 +1,20 @@
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "";
 
-async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    headers: { "Content-Type": "application/json", ...(options?.headers ?? {}) },
-    ...options,
-  });
-  if (!response.ok) throw new Error(`${path} failed: ${response.status}`);
-  return response.json();
+async function request<T>(path: string, options?: RequestInit, retries = 2): Promise<T> {
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const response = await fetch(`${API_BASE_URL}${path}`, {
+        headers: { "Content-Type": "application/json", ...(options?.headers ?? {}) },
+        ...options,
+      });
+      if (!response.ok) throw new Error(`${path} failed: ${response.status}`);
+      return response.json();
+    } catch (err) {
+      if (attempt === retries) throw err;
+      await new Promise((r) => setTimeout(r, 500 * (attempt + 1)));
+    }
+  }
+  throw new Error("unreachable");
 }
 
 export type DashboardOverview = {
@@ -112,11 +120,17 @@ export type CreatorWatch = {
   id: number;
   platform_code: string;
   nickname: string;
+  avatar_url?: string | null;
+  bio?: string | null;
   profile_url: string;
+  followers?: number | null;
+  following?: number | null;
+  total_likes?: number | null;
   reason?: string | null;
   tags?: string[] | null;
   status: string;
   last_collected_at?: string | null;
+  created_at?: string | null;
 };
 
 export type CreatorPost = {
@@ -126,8 +140,75 @@ export type CreatorPost = {
   post_url: string;
   title?: string | null;
   body_excerpt?: string | null;
+  content_type: string;
+  body_full?: string | null;
+  published_at?: string | null;
   metrics?: Record<string, number | null> | null;
+  raw_payload?: Record<string, unknown> | null;
+  collected_at?: string | null;
 };
+
+export type ResolveUrlResponse = {
+  platform_code: string;
+  profile_url: string;
+  nickname?: string | null;
+  avatar_url?: string | null;
+  bio?: string | null;
+  followers?: number | null;
+  following?: number | null;
+  total_likes?: number | null;
+  posts_count?: number | null;
+};
+
+export type CreatorProfileSnapshot = {
+  id: number;
+  creator_watch_id: number;
+  collected_at: string;
+  followers?: number | null;
+  following?: number | null;
+  total_likes?: number | null;
+  posts_count?: number | null;
+};
+
+export type PaginatedPosts = {
+  items: CreatorPost[];
+  total: number;
+  page: number;
+  size: number;
+};
+
+export const resolveCreatorUrl = (url: string) =>
+  request<ResolveUrlResponse>("/api/creators/resolve-url", { method: "POST", body: JSON.stringify({ url }) });
+
+export const listCreators = () => request<CreatorWatch[]>("/api/creators");
+
+export const createCreator = (payload: {
+  platform_code: string;
+  nickname: string;
+  profile_url: string;
+  avatar_url?: string;
+  bio?: string;
+  followers?: number;
+  following?: number;
+  total_likes?: number;
+  reason?: string;
+  tags: string[];
+}) => request<CreatorWatch>("/api/creators", { method: "POST", body: JSON.stringify(payload) });
+
+export const updateCreator = (id: number, payload: { nickname?: string; reason?: string; tags?: string[]; status?: string }) =>
+  request<CreatorWatch>(`/api/creators/${id}`, { method: "PATCH", body: JSON.stringify(payload) });
+
+export const deleteCreator = (id: number) =>
+  request<{ ok: boolean }>(`/api/creators/${id}`, { method: "DELETE" });
+
+export const collectCreator = (id: number) =>
+  request<CreatorPost[]>(`/api/creators/${id}/collect`, { method: "POST" });
+
+export const listCreatorPosts = (id: number, page = 1, size = 20) =>
+  request<PaginatedPosts>(`/api/creators/${id}/posts?page=${page}&size=${size}`);
+
+export const listCreatorSnapshots = (id: number) =>
+  request<CreatorProfileSnapshot[]>(`/api/creators/${id}/snapshots`);
 
 export const listTopics = () => request<Topic[]>("/api/topics");
 export const createTopic = (payload: { title: string; target_audience?: string; source_url?: string; angle?: string }) =>
@@ -159,12 +240,6 @@ export const listPublishedPosts = () => request<PublishedPost[]>("/api/posts");
 export const listPostMetrics = (postId: number) => request<MetricSnapshot[]>(`/api/metrics/posts/${postId}`);
 export const collectPostMetrics = (postId: number) =>
   request<MetricSnapshot>(`/api/metrics/posts/${postId}/collect`, { method: "POST" });
-
-export const listCreators = () => request<CreatorWatch[]>("/api/creators");
-export const createCreator = (payload: { platform_code: string; nickname: string; profile_url: string; reason?: string; tags: string[] }) =>
-  request<CreatorWatch>("/api/creators", { method: "POST", body: JSON.stringify(payload) });
-export const collectCreator = (id: number) => request<CreatorPost[]>(`/api/creators/${id}/collect`, { method: "POST" });
-export const listCreatorPosts = (id: number) => request<CreatorPost[]>(`/api/creators/${id}/posts`);
 
 export type TrendingItem = {
   id: number;

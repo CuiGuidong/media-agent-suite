@@ -231,8 +231,20 @@ class CreatorWatchCreate(BaseModel):
     platform_code: PlatformCode
     nickname: str = Field(min_length=1)
     profile_url: str = Field(min_length=1)
+    avatar_url: str | None = None
+    bio: str | None = None
+    followers: int | None = None
+    following: int | None = None
+    total_likes: int | None = None
     reason: str | None = None
     tags: list[str] = Field(default_factory=list)
+
+
+class CreatorWatchUpdate(BaseModel):
+    nickname: str | None = Field(default=None, min_length=1)
+    reason: str | None = None
+    tags: list[str] | None = None
+    status: str | None = None
 
 
 class CreatorWatchRead(BaseModel):
@@ -241,11 +253,50 @@ class CreatorWatchRead(BaseModel):
     id: int
     platform_code: PlatformCode
     nickname: str
+    avatar_url: str | None = None
+    bio: str | None = None
     profile_url: str
+    followers: int | None = None
+    following: int | None = None
+    total_likes: int | None = None
     reason: str | None = None
     tags: list[str] | None = None
     status: str
     last_collected_at: datetime | None = None
+    created_at: datetime | None = None
+
+    @field_validator("tags", mode="before")
+    @classmethod
+    def empty_list_for_null_json(cls, value: Any) -> Any:
+        return [] if value is None else value
+
+
+class ResolveUrlRequest(BaseModel):
+    url: str = Field(min_length=1)
+
+
+class ResolveUrlResponse(BaseModel):
+    platform_code: PlatformCode
+    profile_url: str
+    nickname: str | None = None
+    avatar_url: str | None = None
+    bio: str | None = None
+    followers: int | None = None
+    following: int | None = None
+    total_likes: int | None = None
+    posts_count: int | None = None
+
+
+class CreatorProfileSnapshotRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    creator_watch_id: int
+    collected_at: datetime
+    followers: int | None = None
+    following: int | None = None
+    total_likes: int | None = None
+    posts_count: int | None = None
 
 
 class CreatorPostRead(BaseModel):
@@ -257,9 +308,25 @@ class CreatorPostRead(BaseModel):
     post_url: str
     title: str | None = None
     body_excerpt: str | None = None
+    content_type: str = "text"
+    body_full: str | None = None
     published_at: datetime | None = None
     metrics: dict[str, Any] | None = None
     raw_payload: dict[str, Any] | None = None
+    collected_at: datetime | None = None
+
+
+class CreatorPostSnapshotRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    creator_post_id: int
+    collected_at: datetime
+    views: int | None = None
+    likes: int | None = None
+    comments: int | None = None
+    shares: int | None = None
+    favorites: int | None = None
 
 
 class TrendingMode(StrEnum):

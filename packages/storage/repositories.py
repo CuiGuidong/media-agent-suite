@@ -1,6 +1,7 @@
 from collections.abc import Sequence
+from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import case, select
 from sqlalchemy.orm import Session
 
 from packages.core.entities import (
@@ -216,6 +217,39 @@ class CreatorRepository:
         self.session.refresh(watch)
         return watch
 
+    def update_watch(self, watch: models.CreatorWatch, data: dict) -> models.CreatorWatch:
+        for key, value in data.items():
+            setattr(watch, key, value)
+        self.session.flush()
+        self.session.refresh(watch)
+        return watch
+
+    def delete_watch(self, watch_id: int) -> bool:
+        from sqlalchemy import delete
+
+        watch = self.session.get(models.CreatorWatch, watch_id)
+        if watch is None:
+            return False
+        # Delete child records first (FK constraints)
+        self.session.execute(
+            delete(models.CreatorPostSnapshot).where(
+                models.CreatorPostSnapshot.creator_post_id.in_(
+                    select(models.CreatorPost.id).where(models.CreatorPost.creator_watch_id == watch_id)
+                )
+            )
+        )
+        self.session.execute(
+            delete(models.CreatorPost).where(models.CreatorPost.creator_watch_id == watch_id)
+        )
+        self.session.execute(
+            delete(models.CreatorProfileSnapshot).where(
+                models.CreatorProfileSnapshot.creator_watch_id == watch_id
+            )
+        )
+        self.session.delete(watch)
+        self.session.flush()
+        return True
+
     def list_watches(self) -> Sequence[models.CreatorWatch]:
         stmt = select(models.CreatorWatch).order_by(models.CreatorWatch.id.desc())
         return self.session.scalars(stmt).all()
@@ -224,24 +258,104 @@ class CreatorRepository:
         stmt = select(models.CreatorWatch).where(models.CreatorWatch.status == "active")
         return self.session.scalars(stmt).all()
 
+    def list_active_watches_for_collection(self) -> Sequence[models.CreatorWatch]:
+        stmt = (
+            select(models.CreatorWatch)
+            .where(models.CreatorWatch.status == "active")
+            .order_by(
+                case((models.CreatorWatch.last_collected_at.is_(None), 0), else_=1),
+                models.CreatorWatch.last_collected_at.asc(),
+            )
+        )
+        return self.session.scalars(stmt).all()
+
     def get_watch(self, watch_id: int) -> models.CreatorWatch | None:
         return self.session.get(models.CreatorWatch, watch_id)
 
     def mark_collected(self, watch: models.CreatorWatch) -> models.CreatorWatch:
-        from datetime import datetime
-
         watch.last_collected_at = datetime.utcnow()
         self.session.flush()
         self.session.refresh(watch)
         return watch
 
-    def add_post(self, watch: models.CreatorWatch, payload: dict) -> models.CreatorPost:
+    def sync_watch_metrics(
+        self,
+        watch: models.CreatorWatch,
+        *,
+        followers: int | None = None,
+        following: int | None = None,
+        total_likes: int | None = None,
+        avatar_url: str | None = None,
+        bio: str | None = None,
+    ) -> models.CreatorWatch:
+        # Always update — clear stale seed data when bridge returns null
+        watch.followers = followers
+        watch.following = following
+        watch.total_likes = total_likes
+        if avatar_url is not None:
+            watch.avatar_url = avatar_url
+        if bio is not None:
+            watch.bio = bio
+        self.session.flush()
+        self.session.refresh(watch)
+        return watch
+
+    # --- profile snapshots ---
+
+    def create_profile_snapshot(
+        self,
+        watch_id: int,
+        *,
+        followers: int | None = None,
+        following: int | None = None,
+        total_likes: int | None = None,
+        posts_count: int | None = None,
+        raw_payload: dict | None = None,
+    ) -> models.CreatorProfileSnapshot:
+        snapshot = models.CreatorProfileSnapshot(
+            creator_watch_id=watch_id,
+            collected_at=datetime.utcnow(),
+            followers=followers,
+            following=following,
+            total_likes=total_likes,
+            posts_count=posts_count,
+            raw_payload=raw_payload,
+        )
+        self.session.add(snapshot)
+        self.session.flush()
+        self.session.refresh(snapshot)
+        return snapshot
+
+    def list_profile_snapshots(self, watch_id: int) -> Sequence[models.CreatorProfileSnapshot]:
+        stmt = (
+            select(models.CreatorProfileSnapshot)
+            .where(models.CreatorProfileSnapshot.creator_watch_id == watch_id)
+            .order_by(models.CreatorProfileSnapshot.collected_at.asc())
+        )
+        return self.session.scalars(stmt).all()
+
+    # --- posts with dedup ---
+
+    def find_post_by_url(self, watch_id: int, post_url: str) -> models.CreatorPost | None:
+        stmt = select(models.CreatorPost).where(
+            models.CreatorPost.creator_watch_id == watch_id,
+            models.CreatorPost.post_url == post_url,
+        )
+        return self.session.scalars(stmt).first()
+
+    def add_post(self, watch: models.CreatorWatch, payload: dict) -> models.CreatorPost | None:
+        """Add a post, skipping if URL already exists for this watch. Returns post or None if duplicate."""
+        existing = self.find_post_by_url(watch.id, payload["post_url"])
+        if existing is not None:
+            return None
         post = models.CreatorPost(
             creator_watch_id=watch.id,
             platform_code=watch.platform_code,
             post_url=payload["post_url"],
             title=payload.get("title"),
             body_excerpt=payload.get("body_excerpt"),
+            body_full=payload.get("body_full"),
+            content_type=payload.get("content_type", "text"),
             published_at=payload.get("published_at"),
             metrics=payload.get("metrics"),
             raw_payload=payload.get("raw_payload"),
@@ -251,13 +365,55 @@ class CreatorRepository:
         self.session.refresh(post)
         return post
 
-    def list_posts(self, watch_id: int) -> Sequence[models.CreatorPost]:
+    def list_posts(
+        self, watch_id: int, *, page: int = 1, size: int = 20
+    ) -> tuple[Sequence[models.CreatorPost], int]:
+        from sqlalchemy import func
+
+        total = self.session.scalar(
+            select(func.count()).where(models.CreatorPost.creator_watch_id == watch_id)
+        ) or 0
+
         stmt = (
             select(models.CreatorPost)
             .where(models.CreatorPost.creator_watch_id == watch_id)
-            .order_by(models.CreatorPost.id.desc())
+            .order_by(
+                case((models.CreatorPost.published_at.is_(None), 0), else_=1),
+                models.CreatorPost.published_at.desc(),
+                models.CreatorPost.id.desc(),
+            )
+            .offset((page - 1) * size)
+            .limit(size)
         )
-        return self.session.scalars(stmt).all()
+        return self.session.scalars(stmt).all(), total
+
+    # --- post snapshots ---
+
+    def create_post_snapshot(
+        self,
+        post_id: int,
+        *,
+        views: int | None = None,
+        likes: int | None = None,
+        comments: int | None = None,
+        shares: int | None = None,
+        favorites: int | None = None,
+        raw_payload: dict | None = None,
+    ) -> models.CreatorPostSnapshot:
+        snapshot = models.CreatorPostSnapshot(
+            creator_post_id=post_id,
+            collected_at=datetime.utcnow(),
+            views=views,
+            likes=likes,
+            comments=comments,
+            shares=shares,
+            favorites=favorites,
+            raw_payload=raw_payload,
+        )
+        self.session.add(snapshot)
+        self.session.flush()
+        self.session.refresh(snapshot)
+        return snapshot
 
 
 class TrendingRepository:

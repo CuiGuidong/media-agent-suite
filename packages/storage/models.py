@@ -119,11 +119,30 @@ class CreatorWatch(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     platform_code: Mapped[str] = mapped_column(String(64), index=True)
     nickname: Mapped[str] = mapped_column(String(128))
+    avatar_url: Mapped[str | None] = mapped_column(String(1024), nullable=True)
+    bio: Mapped[str | None] = mapped_column(Text, nullable=True)
     profile_url: Mapped[str] = mapped_column(String(1024))
+    followers: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    following: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    total_likes: Mapped[int | None] = mapped_column(Integer, nullable=True)
     reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     tags: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
     status: Mapped[str] = mapped_column(String(64), default="active")
     last_collected_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class CreatorProfileSnapshot(Base):
+    __tablename__ = "creator_profile_snapshots"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    creator_watch_id: Mapped[int] = mapped_column(ForeignKey("creator_watch.id"), index=True)
+    collected_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    followers: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    following: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    total_likes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    posts_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    raw_payload: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    creator_watch: Mapped[CreatorWatch] = relationship()
 
 
 class CreatorPost(Base):
@@ -134,9 +153,26 @@ class CreatorPost(Base):
     post_url: Mapped[str] = mapped_column(String(1024))
     title: Mapped[str | None] = mapped_column(String(512), nullable=True)
     body_excerpt: Mapped[str | None] = mapped_column(Text, nullable=True)
+    content_type: Mapped[str] = mapped_column(String(32), default="text")
+    body_full: Mapped[str | None] = mapped_column(Text, nullable=True)
     published_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     metrics: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     raw_payload: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    collected_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class CreatorPostSnapshot(Base):
+    __tablename__ = "creator_post_snapshots"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    creator_post_id: Mapped[int] = mapped_column(ForeignKey("creator_posts.id"), index=True)
+    collected_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    views: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    likes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    comments: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    shares: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    favorites: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    raw_payload: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    creator_post: Mapped[CreatorPost] = relationship()
 
 
 class OperationLog(Base):

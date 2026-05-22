@@ -1,0 +1,180 @@
+tasks:
+  # ── Backlog (第五批任务) ─────────────────────────────
+
+  - id: T013
+    title: AI topic generation
+    status: pending
+    priority: high
+    files:
+      - packages/agents/
+      - apps/api/routes/ai.py
+    acceptance:
+      - POST /api/ai/topics/generate generates topics via LLM
+      - Agent class uses OpenAI-compatible endpoint
+      - Results saved to topic table with source_type=ai
+
+  - id: T014
+    title: AI copywriting generation and platform rewrite
+    status: pending
+    priority: high
+    files:
+      - packages/agents/
+      - apps/api/routes/ai.py
+    acceptance:
+      - POST /api/ai/copywriting/generate generates draft
+      - POST /api/ai/copywriting/rewrite-for-platform rewrites for target platform
+      - Agent class uses OpenAI-compatible endpoint
+
+  - id: T015
+    title: AI data review analysis
+    status: pending
+    priority: medium
+    files:
+      - packages/agents/
+      - apps/api/routes/ai.py
+    acceptance:
+      - POST /api/ai/review/post-performance analyzes post metrics
+      - Returns actionable insights based on time-series snapshots
+
+  - id: T016
+    title: Frontend topics pool page
+    status: pending
+    priority: medium
+    files:
+      - apps/dashboard/src/pages/TopicsPool.tsx
+    acceptance:
+      - Replace Workspace topics branch with dedicated page
+      - Topic creation, approve/archive, status filters
+
+  - id: T017
+    title: Frontend content workspace page
+    status: pending
+    priority: medium
+    files:
+      - apps/dashboard/src/pages/ContentWorkspace.tsx
+    acceptance:
+      - Replace Workspace content branch with dedicated page
+      - Draft creation, platform variant management
+
+  - id: T018
+    title: Frontend publishing queue page
+    status: pending
+    priority: medium
+    files:
+      - apps/dashboard/src/pages/PublishingQueue.tsx
+    acceptance:
+      - Replace Workspace publishing branch with dedicated page
+      - Task list, prepare trigger, human-confirm status
+
+  - id: T019
+    title: Frontend data review page
+    status: pending
+    priority: medium
+    files:
+      - apps/dashboard/src/pages/DataReview.tsx
+    acceptance:
+      - Replace Workspace metrics branch with dedicated page
+      - Post metrics charts, snapshot history, manual collect
+
+  - id: T020
+    title: Account and platform management CRUD
+    status: pending
+    priority: low
+    files:
+      - apps/api/routes/accounts.py
+      - apps/dashboard/src/pages/
+    acceptance:
+      - Full CRUD for accounts and platforms
+      - Currently only read endpoint exists
+
+  # ── Completed History ────────────────────────────────
+
+completed:
+  - id: T001
+    title: Implement BrowserBridgeClient baseline
+    completed_in: batch-1
+    files:
+      - packages/integrations/browser_bridge/client.py
+
+  - id: T002
+    title: Implement storage foundation and first Alembic migration
+    completed_in: batch-1
+    files:
+      - packages/storage/database.py
+      - packages/storage/models.py
+
+  - id: T003
+    title: Implement Topic domain and API
+    completed_in: batch-1
+    files:
+      - packages/core/topics/
+      - apps/api/routes/topics.py
+
+  - id: T004
+    title: Implement ContentDraft and ContentVariant domain
+    completed_in: batch-1
+    files:
+      - packages/core/content/
+      - apps/api/routes/content.py
+
+  - id: T005
+    title: Implement PublishTask prepare flow
+    completed_in: batch-1
+    files:
+      - packages/core/publishing/
+      - apps/api/routes/publishing.py
+
+  - id: T006
+    title: Implement MetricSnapshot model and collection job
+    completed_in: batch-2
+    files:
+      - packages/core/metrics/
+      - packages/storage/models.py
+
+  - id: T007
+    title: Implement CreatorWatch tracking baseline
+    completed_in: batch-2
+    files:
+      - packages/core/creators/
+      - apps/api/routes/creators.py
+
+  - id: T008
+    title: Implement dashboard shell
+    completed_in: batch-2
+    files:
+      - apps/dashboard/src/
+
+  - id: T009
+    title: Implement interactive commercial workspace
+    completed_in: batch-2
+    files:
+      - apps/dashboard/src/
+      - apps/api/routes/
+
+  - id: T010
+    title: Keep browser-bridge collaboration docs focused
+    completed_in: batch-2
+    files:
+      - docs/contracts/browser-bridge-adaptation.md
+
+  - id: T011
+    title: Implement trending discovery (hot topics collection + AI scoring)
+    completed_in: batch-3
+    files:
+      - packages/core/trending/
+      - apps/api/routes/trending.py
+      - apps/dashboard/src/pages/TrendingDiscovery.tsx
+    spec: .agents/specs/2026-05-17-trending-discovery-design.md
+    plan: .agents/plans/2026-05-17-trending-discovery.md
+
+  - id: T012
+    title: Upgrade creator benchmarking to commercial-grade dashboard
+    completed_in: batch-4
+    files:
+      - packages/core/creators/service.py
+      - packages/storage/models.py
+      - packages/storage/repositories.py
+      - apps/api/routes/creators.py
+      - apps/dashboard/src/pages/CreatorsDashboard.tsx
+      - apps/dashboard/src/components/creators/
+    spec: .agents/specs/2026-05-21-creator-benchmarking-dashboard.md

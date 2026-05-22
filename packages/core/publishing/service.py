@@ -20,13 +20,15 @@ class PublishingService:
         self.content = ContentRepository(session)
         self.tasks = PublishTaskRepository(session)
 
-    def create_task(self, payload: PublishTaskCreate) -> PublishTaskRead | None:
+    def create_task(self, payload: PublishTaskCreate) -> PublishTaskRead:
         variant = self.content.get_variant(payload.content_variant_id)
         if variant is None:
-            return None
+            raise ValueError("content variant not found")
         account = self.session.get(models.Account, payload.account_id)
-        if account is None or account.platform.code != variant.platform_code:
-            return None
+        if account is None:
+            raise ValueError("account not found")
+        if account.platform.code != variant.platform_code:
+            raise ValueError("account platform does not match content variant platform")
         task = self.tasks.create(payload, platform_code=variant.platform_code)
         return PublishTaskRead.model_validate(task)
 
@@ -67,6 +69,7 @@ class PublishingService:
             )
         except Exception as exc:
             self.tasks.set_failed(task, str(exc))
+            self.session.commit()
             raise
         task = self.tasks.set_waiting_human_confirm(task, bridge_result)
         return PublishPrepareResult(

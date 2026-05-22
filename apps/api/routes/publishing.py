@@ -15,9 +15,10 @@ BridgeClient = Annotated[BrowserBridgeClient, Depends(get_browser_bridge_client)
 
 @router.post("", response_model=PublishTaskRead)
 async def create_publish_task(payload: PublishTaskCreate, session: DbSession, bridge: BridgeClient) -> PublishTaskRead:
-    task = PublishingService(session, bridge).create_task(payload)
-    if task is None:
-        raise HTTPException(status_code=404, detail="content variant not found")
+    try:
+        task = PublishingService(session, bridge).create_task(payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     session.commit()
     return task
 

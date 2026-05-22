@@ -19,6 +19,10 @@ class BrowserBridgeClient:
     def __init__(self, base_url: str, timeout_seconds: int = 60) -> None:
         self.base_url = base_url.rstrip("/")
         self.timeout_seconds = timeout_seconds
+        self._client = httpx.AsyncClient(timeout=timeout_seconds)
+
+    async def close(self) -> None:
+        await self._client.aclose()
 
     async def health(self) -> dict[str, Any]:
         return await self._request("GET", "/health")
@@ -107,10 +111,9 @@ class BrowserBridgeClient:
     async def _request(self, method: str, path: str, **kwargs: Any) -> dict[str, Any]:
         url = f"{self.base_url}{path}"
         try:
-            async with httpx.AsyncClient(timeout=self.timeout_seconds) as client:
-                response = await client.request(method, url, **kwargs)
-                response.raise_for_status()
-                data = response.json()
+            response = await self._client.request(method, url, **kwargs)
+            response.raise_for_status()
+            data = response.json()
         except httpx.TimeoutException as exc:
             raise BrowserBridgeTimeout(f"browser-bridge timeout: {url}") from exc
         except httpx.ConnectError as exc:

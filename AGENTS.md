@@ -2,6 +2,36 @@
 
 本文件是 AI Coding Agent 的最高优先级开发说明。任何 Agent 开发前必须先读本文件。
 
+---
+
+## 响应哨兵
+
+每次面向用户的自然语言回复，必须以 `崔老师，` 开头。
+
+用途：这是上下文保持哨兵。  
+如果回复没有这个前缀，用户可以怀疑当前 Agent 已经丢失、压缩或溢出了关键上下文。
+
+适用范围：
+
+- 阶段进展说明
+- 计划
+- 澄清问题
+- 分析结论
+- 最终回复
+
+禁止范围：
+
+- 不要把 `崔老师，` 写入源代码
+- 不要写入配置文件
+- 不要写入 JSON / API 响应
+- 不要写入 shell 命令
+- 不要写入日志
+- 不要写入 commit message
+- 不要写入补丁内容
+- 不要写入被生成或被修改的项目文档正文，除非用户明确要求该文档本身包含这个前缀
+
+---
+
 ## 项目定位
 
 `media-agent-suite` 是一个自媒体运营业务系统。
@@ -12,7 +42,7 @@
 
 `browser-bridge` 是外部浏览器基础设施项目。
 
-- 本地路径：`/home/cuiguidong/.openclaw/workspace/projects/browser-bridge-project`
+- 本地路径：`/home/cuiguidong/workspace/personal/projects/Python/browser-bridge-project`
 - GitHub：`https://github.com/CuiGuidong/browser-bridge`
 
 本项目只通过 HTTP API 调用 `browser-bridge`。
@@ -24,16 +54,24 @@
 `media-agent-suite` 维护需求源：
 
 ```text
-docs/12-browser-bridge-adaptation-needs.md
+docs/contracts/browser-bridge-adaptation.md
 ```
 
 `browser-bridge` 维护实现合同：
 
 ```text
-/home/cuiguidong/.openclaw/workspace/projects/browser-bridge-project/temp/media-agent-suite-contract.md
+/home/cuiguidong/workspace/personal/projects/Python/browser-bridge-project/temp/media-agent-suite-contract.md
 ```
 
-两个会话可修改这两份文档，但不要修改对方项目代码。已完成并验收的需求要及时从待办说明中清理，并在文末“补充说明 / 跨会话备注”记录时间、修改者、改动和原因。
+两个会话可修改这两份文档，但不要修改对方项目代码。已完成并验收的需求要及时从待办说明中清理，并在文末”补充说明 / 跨会话备注”记录时间、修改者、改动和原因。
+
+### 协作工作流
+
+1. 发现 browser-bridge 缺少某项能力时，不自行绕过，而是在 `docs/contracts/browser-bridge-adaptation.md` 的”当前活跃需求”中新增条目。
+2. 条目格式：需求标题、问题描述（含具体数据/错误示例）、期望行为、优先级。
+3. 在文末”补充说明 / 跨会话备注”表格中追加一行记录，注明时间、修改者、改动和原因。
+4. browser-bridge 侧读到需求后会在其实现合同文档中记录支持状态。
+5. 验收通过后，将需求从”当前活跃需求”移入”已完成能力摘要”。
 
 ## 不可违反的边界
 
@@ -46,7 +84,8 @@ docs/12-browser-bridge-adaptation-needs.md
 7. 所有指标必须保存时间序列快照，不得只保存最新值。
 8. 高风险发布动作默认停在人确认前。
 9. API、Worker、Dashboard 必须围绕业务领域模型开发，不能做成纯脚本集合。
-10. 任务必须从 `harness/task-board.yaml` 中领取，并更新完成状态。
+10. 任务必须从 `.agents/task-board.yaml` 中领取，并更新完成状态。
+11. 不得绕过 browser-bridge 直接调用任何第三方平台 API（包括公开 API、CDN、GraphQL 等）。所有平台数据获取必须通过 `BrowserBridgeClient` 调用 browser-bridge HTTP API 完成。
 
 ## 固定技术栈
 
@@ -62,7 +101,7 @@ AI：OpenAI-compatible 作为默认接口，Dify、LM Studio 作为可扩展 pro
 
 1. 阅读当前任务。
 2. 阅读相关 docs。
-3. 检查 `harness/invariants.yaml`。
+3. 检查 `.agents/invariants.yaml`。
 4. 给出简短计划。
 5. 修改最少必要文件。
 6. 运行相关检查。
@@ -70,8 +109,4 @@ AI：OpenAI-compatible 作为默认接口，Dify、LM Studio 作为可扩展 pro
 
 ## 当前优先任务
 
-- T001 BrowserBridgeClient
-- T002 数据库模型和迁移
-- T003 选题库 API
-- T004 文案版本 API
-- T005 发布任务模型和小红书准备发布流程
+T001-T012 全部完成。下一步见 `.agents/task-board.yaml` backlog 和 `docs/capabilities.md`。
