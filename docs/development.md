@@ -30,7 +30,7 @@
 
 ### AI
 
-默认：OpenAI-compatible API（当前 mimo-v2.5-pro）。可扩展：Dify、LM Studio、本地模型。
+默认：OpenAI-compatible API（模型通过 `LLM_MODEL` 配置）。可扩展：Dify、LM Studio、本地模型。
 
 ### 浏览器执行
 

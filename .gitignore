@@ -13,3 +13,8 @@ apps/dashboard/dist/
 .DS_Store
 *.log
 .pids/
+
+# Agent runtime scratch
+.agents/tmp/
+.agents/goal-runner/
+.agents/spark/

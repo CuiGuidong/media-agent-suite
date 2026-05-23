@@ -15,7 +15,7 @@ AI 自媒体运营工作台：围绕选题、文案、多平台发布准备、�
 
 前端：React、Vite、TypeScript、Tailwind CSS、shadcn/ui 风格、Recharts。
 
-AI：OpenAI-compatible LLM 接口（当前 mimo-v2.5-pro），可扩展接入 Dify、LM Studio。
+AI：OpenAI-compatible LLM 接口（模型通过 `.env` 配置），可扩展接入 Dify、LM Studio。
 
 浏览器执行：外部 `browser-bridge` HTTP API。
 
@@ -27,11 +27,12 @@ AI：OpenAI-compatible LLM 接口（当前 mimo-v2.5-pro），可扩展接入 Di
 - 已发布作品入库 + 指标时间序列快照 + APScheduler 定时采集
 - 对标博主监控看板（URL 自动解析、主页快照、作品互动快照、去重、完整文案存储）
 - 热点发现（7 平台热榜 + 关键词搜索、AI 分类评分、自动创建选题）
+- AI 数据复盘（单作品趋势分析、异常识别、运营建议）
 - Dashboard 首页（今日总览）、热点发现页、对标博主监控页
 
 ## 未实现功能
 
-- AI 内容能力（选题生成、文案生成/改写、数据复盘分析）
+- AI 选题生成、文案生成/改写（`POST /api/ai/topics/generate`、`POST /api/ai/copywriting/*`）
 - 前端子视图（选题池/文案/发布/数据复盘独立页面）
 - 账号/平台管理 CRUD
 - PublishedPost 自动创建

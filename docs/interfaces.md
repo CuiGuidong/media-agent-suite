@@ -92,16 +92,23 @@ GET    /api/trending/{item_id}           # 热点详情
 POST   /api/trending/{item_id}/to-topic  # 热点转选题
 ```
 
-## AI（未实现）
+## AI 数据复盘（已实现）
+
+```http
+POST   /api/ai/review/post-performance  # 单作品 AI 趋势分析
+```
+
+`ReviewAgent` 封装 LLM 调用，`ReviewService` 负责业务编排。结果不持久化。
+
+## AI 内容能力（未实现）
 
 ```http
 POST   /api/ai/topics/generate
 POST   /api/ai/copywriting/generate
 POST   /api/ai/copywriting/rewrite-for-platform
-POST   /api/ai/review/post-performance
 ```
 
-路由已预留，Agent 类仅有骨架（`AgentNotImplementedError`）。
+路由已预留，Agent 类仅有骨架（`TopicAgent`、`CopywritingAgent`）。`ReviewAgent` 已实现，可作为参考模式。
 
 ## browser-bridge 调用方式
 
