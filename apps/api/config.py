@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     db_name: str | None = None
     db_charset: str = "utf8mb4"
 
-    browser_bridge_base_url: str = "http://127.0.0.1:18789"
+    browser_bridge_base_url: str = "http://127.0.0.1:17777"
     browser_bridge_timeout_seconds: int = 60
     browser_bridge_repo_url: str = "https://github.com/CuiGuidong/browser-bridge"
     browser_bridge_local_path: str = "/home/cuiguidong/workspace/personal/projects/Python/browser-bridge-project"

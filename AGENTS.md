@@ -32,18 +32,35 @@ docs/contracts/browser-bridge-adaptation.md
 `browser-bridge` 维护实现合同：
 
 ```text
-/home/cuiguidong/workspace/personal/projects/Python/browser-bridge-project/temp/media-agent-suite-contract.md
+/home/cuiguidong/workspace/personal/projects/Python/browser-bridge-project/docs/contracts/media-agent-suite-contract.md
 ```
 
-两个会话可修改这两份文档，但不要修改对方项目代码。已完成并验收的需求要及时从待办说明中清理，并在文末”补充说明 / 跨会话备注”记录时间、修改者、改动和原因。
+两个会话可修改这两份合同文档，但不要修改对方项目代码。已完成并验收的需求要及时从活跃需求清理到已完成摘要，并在备注中记录时间、修改者、改动和原因。
 
 ### 协作工作流
 
-1. 发现 browser-bridge 缺少某项能力时，不自行绕过，而是在 `docs/contracts/browser-bridge-adaptation.md` 的”当前活跃需求”中新增条目。
-2. 条目格式：需求标题、问题描述（含具体数据/错误示例）、期望行为、优先级。
-3. 在文末”补充说明 / 跨会话备注”表格中追加一行记录，注明时间、修改者、改动和原因。
-4. browser-bridge 侧读到需求后会在其实现合同文档中记录支持状态。
-5. 验收通过后，将需求从”当前活跃需求”移入”已完成能力摘要”。
+跨会话或跨 Agent 沟通模仿 GitHub issue：每个需求必须是可独立理解、可验收、可关闭的条目。
+
+1. 发现 browser-bridge 缺少某项能力时，不自行绕过，不直接操作浏览器，不在本项目写 DOM selector，不调用第三方平台 API。
+2. 在 `docs/contracts/browser-bridge-adaptation.md` 的“当前活跃需求”新增 issue-like 条目，写清问题、期望合同、优先级、验收方式和边界。
+3. 在文末“补充说明 / 跨会话备注”表格中追加记录，注明时间、修改者、改动和原因。
+4. browser-bridge 侧读到需求后，会在其实现合同文档中同步条目、状态、交付接口和验证证据。
+5. 如果该能力确实属于基座缺失，等待 browser-bridge 交付；本项目只能优雅报错、显示能力缺失或暂停相关业务流程。
+6. 验收通过后，将需求从“当前活跃需求”移入“已完成能力摘要”，并确认 `BrowserBridgeClient` 仍是唯一访问层。
+
+issue-like 条目格式：
+
+```markdown
+### MAS-BB-YYYYMMDD-序号：一句话标题
+
+- 状态：proposed | accepted | in_progress | blocked | delivered | verified | closed
+- 优先级：high | medium | low
+- 业务场景：哪个业务流程被阻塞
+- 问题描述：现象、错误、缺失字段或具体数据样例
+- 期望合同：site/workflow/kind、params、返回字段、错误码或能力发现要求
+- 边界说明：哪些业务逻辑不应进入 browser-bridge
+- 验收方式：media-agent-suite 如何确认可用
+```
 
 ## 不可违反的边界
 
@@ -58,6 +75,7 @@ docs/contracts/browser-bridge-adaptation.md
 9. API、Worker、Dashboard 必须围绕业务领域模型开发，不能做成纯脚本集合。
 10. 任务必须从 `.agents/task-board.yaml` 中领取，并更新完成状态。
 11. 不得绕过 browser-bridge 直接调用任何第三方平台 API（包括公开 API、CDN、GraphQL 等）。所有平台数据获取必须通过 `BrowserBridgeClient` 调用 browser-bridge HTTP API 完成。
+12. browser-bridge 能力缺失时，不得在本项目内做临时浏览器自动化、页面抓取或平台 API 替代实现；必须通过跨项目合同提需求。
 
 ## 固定技术栈
 
