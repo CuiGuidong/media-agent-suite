@@ -18,6 +18,7 @@
 | [risks.md](risks.md) | 发布安全、账号安全、数据采集边界 | 什么不能做 |
 | [contracts/browser-bridge.md](contracts/browser-bridge.md) | BrowserBridgeClient 方法签名和错误约定 | 外部接口合同 |
 | [contracts/browser-bridge-adaptation.md](contracts/browser-bridge-adaptation.md) | 跨项目协作需求 | browser-bridge 适配状态 |
+| [adr/](adr/) | 已接受或已废弃的架构决策 | 为什么这样设计 |
 
 ## .agents/ 文件地图
 

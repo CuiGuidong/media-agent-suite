@@ -79,6 +79,31 @@ AI：OpenAI-compatible 作为默认接口，Dify、LM Studio 作为可扩展 pro
 6. 运行相关检查。
 7. 更新任务状态或说明未完成原因。
 
+## 文档路由
+
+| 任务类型 | 必读文档 |
+|---------|---------|
+| 新功能 | `docs/architecture.md` → `docs/domain-model.md` → `docs/interfaces.md` → `.agents/invariants.yaml` |
+| Bug / 异常 | `docs/operations.md` → `.agents/quality-gates.md` → 相关 service 文件 |
+| browser-bridge 集成 | `docs/contracts/browser-bridge.md` → `docs/contracts/browser-bridge-adaptation.md` |
+| AI / Agent 开发 | `packages/agents/review_agent.py`（参考模式）→ `docs/interfaces.md` AI 节 |
+| 前端变更 | `apps/dashboard/src/lib/api.ts` → 对应页面文件 → `docs/interfaces.md` |
+| 数据库迁移 | `docs/domain-model.md` → `packages/storage/models.py` → `migrations/` |
+| 运维问题 | `docs/operations.md` |
+
+## 流程边界
+
+代码、配置或项目事实文档变更达到"可独立解释、可独立回滚"边界时，执行 `finalize-change`：对齐文档、运行验证、精确暂存、本地 commit。默认不 push。
+
+设计规格、实施计划等过程产物不自动提交，除非用户明确要求。
+
+## 验收命令
+
+```bash
+make compile && make lint && make test        # Python 后端
+cd apps/dashboard && npm run build            # 前端（涉及 Dashboard 变更时）
+```
+
 ## 当前优先任务
 
-T001-T012 全部完成。下一步见 `.agents/task-board.yaml` backlog 和 `docs/capabilities.md`。
+T001-T015 全部完成。下一步见 `.agents/task-board.yaml` backlog 和 `docs/capabilities.md`。
